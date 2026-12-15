@@ -1,0 +1,42 @@
+# Secrets and local environment
+.env
+.env.*
+*.key
+*.pem
+secrets.*
+
+# Python bytecode & test/lint caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Runtime SQLite state & logs
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.log
+logs/
+
+# Generated datasets & evaluation artifacts
+dataset/expanded/
+expanded/
+submission.jsonl
+eval_results/
+scratch/
+
+# OS files
+.DS_Store
+Thumbs.db
