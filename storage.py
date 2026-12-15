@@ -3,10 +3,15 @@
 from __future__ import annotations
 
 import json
+import logging
+import os
 import sqlite3
+import tempfile
 import threading
 from datetime import datetime, timezone
 from typing import Any, Literal
+
+logger = logging.getLogger("vera.storage")
 
 VALID_SCOPES = ("category", "merchant", "customer", "trigger")
 
@@ -15,13 +20,33 @@ def utc_now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
 
 
+def _resolve_writable_db_path(requested_path: str) -> str:
+    """Use requested SQLite path if writable, else fall back cleanly to temp storage."""
+    if requested_path == ":memory:":
+        return requested_path
+    candidates = [requested_path, os.path.join(tempfile.gettempdir(), "vera_state.db")]
+    for candidate in candidates:
+        try:
+            parent = os.path.dirname(os.path.abspath(candidate))
+            if parent:
+                os.makedirs(parent, exist_ok=True)
+            test_conn = sqlite3.connect(candidate, check_same_thread=False)
+            test_conn.close()
+            if candidate != requested_path:
+                logger.warning("Requested VERA_DB_PATH=%s unavailable; using %s", requested_path, candidate)
+            return candidate
+        except Exception as exc:
+            logger.warning("Cannot open SQLite path %s: %s", candidate, exc)
+    return ":memory:"
+
+
 class StateStore:
     """Stores contexts, conversations, suppressions, opt-outs, and compose cache."""
 
     def __init__(self, db_path: str = "./vera_state.db") -> None:
         self._lock = threading.RLock()
-        self._db_path = db_path
-        self._conn = sqlite3.connect(db_path, check_same_thread=False)
+        self._db_path = _resolve_writable_db_path(db_path)
+        self._conn = sqlite3.connect(self._db_path, check_same_thread=False)
         self._conn.execute("PRAGMA journal_mode=WAL;")
         self._conn.execute("PRAGMA synchronous=NORMAL;")
 
@@ -160,6 +185,11 @@ class StateStore:
         with self._lock:
             rec = self._contexts.get((scope, context_id))
             return rec["payload"] if rec else None
+
+    def get_context_record(self, scope: str, context_id: str) -> dict[str, Any] | None:
+        with self._lock:
+            rec = self._contexts.get((scope, context_id))
+            return dict(rec) if rec else None
 
     def get_context_version(self, scope: str, context_id: str) -> int | None:
         with self._lock:

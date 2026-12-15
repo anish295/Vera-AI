@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY config.py storage.py composer.py conversation_handlers.py bot.py ./
+COPY config.py logging_utils.py storage.py grounding.py composer.py conversation_handlers.py bot.py ./
 
 EXPOSE 8080
 

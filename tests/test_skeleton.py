@@ -37,6 +37,10 @@ class SkeletonEndpointTests(unittest.TestCase):
         for k in ("team_name", "team_members", "model", "approach", "contact_email", "version", "submitted_at"):
             self.assertIn(k, mdata)
 
+        demo = self.client.get("/demo")
+        self.assertEqual(demo.status_code, 200)
+        self.assertIn("Vera AI Challenge Bot", demo.text)
+
     def test_context_versioning_and_errors(self) -> None:
         # Invalid scope -> 400
         bad = self.client.post(

@@ -1,0 +1,27 @@
+app = "vera-ai-challenge-bot"
+primary_region = "bom"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8080"
+  VERA_DB_PATH = "/data/vera_state.db"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+    method = "GET"
+    path = "/v1/healthz"
+
+[[mounts]]
+  source = "vera_data"
+  destination = "/data"
